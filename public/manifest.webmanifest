@@ -1,0 +1,14 @@
+{
+  "name": "Spend",
+  "short_name": "Spend",
+  "description": "Rate your purchases and teach the app your spending",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1a14",
+  "theme_color": "#14532d",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

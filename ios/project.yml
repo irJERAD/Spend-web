@@ -1,0 +1,18 @@
+name: Spend
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget: { iOS: "16.0" }
+targets:
+  Spend:
+    type: application
+    platform: iOS
+    sources: [Spend]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.spend   # change to yours; must match APNS_BUNDLE_ID on the server
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_ENTITLEMENTS: Spend/Spend.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIBackgroundModes: remote-notification
+        INFOPLIST_KEY_CFBundleDisplayName: Spend
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
