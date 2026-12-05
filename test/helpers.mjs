@@ -7,7 +7,7 @@ export function makeTestCtx(start = Date.UTC(2026, 11, 4, 18, 0, 0)) {
   const t = { now: start };
   const ctx = {
     store: memoryStore(),
-    env: { APP_TOKEN: 'tok', BANKSYNC_WEBHOOK_SECRET: 'whsec_' + Buffer.from('s3cret-key-for-tests').toString('base64'), VAPID_PUBLIC_KEY: 'pub' },
+    env: { APP_TOKEN: 'tok', BANKSYNC_WEBHOOK_SECRET: 'whsec_D/L1DmqyoVnsOTYp+8jQYws0I/Aq+8LOxVjkAHgjAso=' + Buffer.from('s3cret-key-for-tests').toString('base64'), VAPID_PUBLIC_KEY: 'pub' },
     now: () => t.now,
     push: {
       async sendWeb(sub, p) { sent.push({ kind: 'web', p }); return 'ok'; },

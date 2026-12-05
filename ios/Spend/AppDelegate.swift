@@ -23,26 +23,39 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ a: UIApplication, didFailToRegisterForRemoteNotificationsWithError e: Error) { print("APNs registration failed:", e) }
 
     // Silent push from the server after you rate elsewhere: remove the banner and fix the badge.
-    func application(_ a: UIApplication, didReceiveRemoteNotification info: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
-        if let id = info["clear"] as? String { await MainActor.run { AppModel.shared.clearDelivered(id) } }
-        await AppModel.shared.refresh()
-        return .newData
+    func application(_ a: UIApplication, didReceiveRemoteNotification info: [AnyHashable: Any],
+                     fetchCompletionHandler done: @escaping (UIBackgroundFetchResult) -> Void) {
+        let clear = info["clear"] as? String
+        Task { @MainActor in
+            if let id = clear { AppModel.shared.clearDelivered(id) }
+            await AppModel.shared.refresh()
+            done(.newData)
+        }
     }
 
-    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound, .badge] }
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification,
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        done([.banner, .sound, .badge])
+    }
 
     // Tapping an action button on the lock screen rates the purchase without opening the app.
-    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
-        guard let id = r.notification.request.content.userInfo["id"] as? String else { return }
+    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse,
+                                withCompletionHandler done: @escaping () -> Void) {
+        let id = r.notification.request.content.userInfo["id"] as? String
         let act = r.actionIdentifier
-        if act == UNNotificationDefaultActionIdentifier { await MainActor.run { AppModel.shared.focus = id }; return }
-        if Rank(rawValue: act) != nil {
-            try? await API.shared.rate(id, rank: act, impulse: nil)
-        } else if act == "impulse" {
-            try? await API.shared.rate(id, rank: nil, impulse: true)   // impulse is separate; the notification stays until it has a rank
-            return
+        let reqId = r.notification.request.identifier
+        guard let id else { done(); return }
+        Task { @MainActor in
+            defer { done() }
+            if act == UNNotificationDefaultActionIdentifier { AppModel.shared.focus = id; return }
+            if Rank(rawValue: act) != nil {
+                try? await API.shared.rate(id, rank: act, impulse: nil)
+            } else if act == "impulse" {
+                try? await API.shared.rate(id, rank: nil, impulse: true)   // impulse is separate; the notification stays until it has a rank
+                return
+            }
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [reqId])
+            await AppModel.shared.refresh()
         }
-        c.removeDeliveredNotifications(withIdentifiers: [r.notification.request.identifier])
-        await AppModel.shared.refresh()
     }
 }
